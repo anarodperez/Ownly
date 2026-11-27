@@ -74,7 +74,7 @@ export default function HomeScreen() {
     </View>
 
     <Sheet visible={sheet} onClose={() => setSheet(false)} title={kind === 'expense' ? 'Añadir gasto' : 'Añadir ingreso'}>
-      <TransactionForm key={`${sheet}-${kind}`} kind={kind} onSave={save} onCancel={() => setSheet(false)} />
+      <TransactionForm key={`${sheet}-${kind}`} kind={kind} onSave={save} />
     </Sheet>
   </Screen>;
 }
@@ -92,7 +92,7 @@ function TransactionRow({ transaction, last }: { transaction: Transaction; last:
   </View>;
 }
 
-export function TransactionForm({ kind, initial, onSave, onCancel }: { kind: 'expense' | 'income'; initial?: Transaction; onSave: (entry: Omit<Transaction, 'id'>) => Promise<void>; onCancel: () => void }) {
+export function TransactionForm({ kind, initial, onSave }: { kind: 'expense' | 'income'; initial?: Transaction; onSave: (entry: Omit<Transaction, 'id'>) => Promise<void> }) {
   const c = useTheme(useOwnly().themeMode);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -108,10 +108,7 @@ export function TransactionForm({ kind, initial, onSave, onCancel }: { kind: 'ex
   return <View style={{ gap: 16 }}>
     <Field label="Concepto" value={title} onChangeText={setTitle} placeholder="Ej. Compra semanal" returnKeyType="next" />
     <Field label="Cantidad (€)" value={amount} onChangeText={setAmount} placeholder="0,00" keyboardType="decimal-pad" />
-    <View style={{ gap: 9 }}><Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Categoría</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{categories.map((item) => <Pressable key={item} onPress={() => setCategory(item)} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: category === item ? c.primarySoft : c.surfaceAlt }}><Text style={{ color: category === item ? c.primary : c.muted, fontSize: 13, fontWeight: '600' }}>{item}</Text></Pressable>)}</View></View>
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ flex: 1 }}><Button title="Cancelar" kind="secondary" onPress={onCancel} /></View>
-      <View style={{ flex: 1 }}><Button title={initial ? 'Guardar cambios' : 'Guardar'} loading={saving} disabled={!title.trim() || !Number.isFinite(Number(amount.replace(',', '.'))) || Number(amount.replace(',', '.')) <= 0} onPress={async () => { setSaving(true); await onSave({ title: title.trim(), amount: Number(amount.replace(',', '.')), category, kind, date: initial?.date ?? new Date().toISOString() }); setSaving(false); }} /></View>
-    </View>
+    <View style={{ gap: 9 }}><Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Categoría</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{categories.map((item) => <Pressable key={item} onPress={() => setCategory(item)} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: category === item ? c.primarySoft : c.surfaceAlt }}><Text style={{ color: category === item ? c.primary : c.inputText, fontSize: 13, fontWeight: '600' }}>{item}</Text></Pressable>)}</View></View>
+    <Button title={initial ? 'Guardar cambios' : 'Guardar'} icon="check" loading={saving} disabled={!title.trim() || !Number.isFinite(Number(amount.replace(',', '.'))) || Number(amount.replace(',', '.')) <= 0} onPress={async () => { setSaving(true); await onSave({ title: title.trim(), amount: Number(amount.replace(',', '.')), category, kind, date: initial?.date ?? new Date().toISOString() }); setSaving(false); }} />
   </View>;
 }

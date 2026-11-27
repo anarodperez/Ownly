@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated as NativeAnimated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useTheme } from '@/theme';
+import { BlurView } from 'expo-blur';
+import { modalTheme, ThemeScope, useTheme } from '@/theme';
 import { useOwnly } from '@/providers/ownly-provider';
 import { Icon, type IconName } from './system-icon';
 
@@ -71,7 +72,7 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 
 export function Surface({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const c = useTheme(useOwnly().themeMode);
-  return <View style={[{ backgroundColor: c.surface, borderRadius: 22, padding: 18, borderCurve: 'continuous' }, style]}>{children}</View>;
+  return <View style={[{ backgroundColor: c.surface, borderRadius: 22, padding: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line, boxShadow: c.surfaceShadow }, style]}>{children}</View>;
 }
 
 const rowEntering = FadeIn.duration(150).reduceMotion(ReduceMotion.System);
@@ -105,8 +106,8 @@ export function Field({ label, accessory, ...props }: TextInputProps & { label?:
   const c = useTheme(useOwnly().themeMode);
   return <View style={{ gap: 8 }}>
     {label ? <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>{label}</Text> : null}
-    <View style={accessory ? { minHeight: 50, flexDirection: 'row', alignItems: 'center', backgroundColor: c.surfaceAlt, borderRadius: 14, borderCurve: 'continuous' } : undefined}>
-      <TextInput placeholderTextColor={c.muted} {...props} style={[{ minHeight: 50, backgroundColor: accessory ? 'transparent' : c.surfaceAlt, color: c.text, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, borderCurve: 'continuous' }, accessory ? { flex: 1, paddingRight: 0 } : undefined, props.style]} />
+    <View style={accessory ? { minHeight: 50, flexDirection: 'row', alignItems: 'center', backgroundColor: c.surfaceAlt, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line } : undefined}>
+      <TextInput placeholderTextColor={c.inputMuted} {...props} style={[{ minHeight: 50, backgroundColor: accessory ? 'transparent' : c.surfaceAlt, color: c.inputText, borderRadius: 14, borderWidth: accessory ? 0 : 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, borderCurve: 'continuous' }, accessory ? { flex: 1, paddingRight: 0 } : undefined, props.style]} />
       {accessory}
     </View>
   </View>;
@@ -138,47 +139,39 @@ export function PasswordField(props: Omit<TextInputProps, 'secureTextEntry'> & {
 export function Segmented<T extends string>({ options, value, onChange }: { options: { label: string; value: T }[]; value: T; onChange: (value: T) => void }) {
   const c = useTheme(useOwnly().themeMode);
   return <View style={{ flexDirection: 'row', gap: 4, backgroundColor: c.surfaceAlt, padding: 4, borderRadius: 14 }}>
-    {options.map((option) => <Pressable key={option.value} onPress={() => onChange(option.value)} style={{ flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 11, backgroundColor: value === option.value ? c.surface : 'transparent' }}><Text style={{ color: value === option.value ? c.text : c.muted, fontWeight: value === option.value ? '600' : '500', fontSize: 14 }}>{option.label}</Text></Pressable>)}
+    {options.map((option) => <Pressable key={option.value} onPress={() => onChange(option.value)} style={{ flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 11, backgroundColor: value === option.value ? c.surface : 'transparent' }}><Text style={{ color: value === option.value ? c.text : c.inputMuted, fontWeight: value === option.value ? '600' : '500', fontSize: 14 }}>{option.label}</Text></Pressable>)}
   </View>;
 }
 
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const c = useTheme(useOwnly().themeMode);
+  const sheetTheme = modalTheme(c);
   const insets = useSafeAreaInsets();
-  const reducedMotion = useReducedMotion();
-  const [mounted, setMounted] = useState(visible);
-  const progress = useSharedValue(visible ? 1 : 0);
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
-  const sheetMotionStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - progress.get()) * 56 }] }));
+  const titleIcon: IconName = /gasto|ingreso|movimiento|dinero/i.test(title) ? 'wallet' : /receta|comida/i.test(title) ? 'food' : /tarea|limpieza/i.test(title) ? 'calendar' : /producto|inventario/i.test(title) ? 'inventory' : /casa/i.test(title) ? 'house' : 'sparkle';
 
-  useEffect(() => {
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    if (visible) {
-      setMounted(true);
-      progress.set(reducedMotion ? 1 : 0);
-      if (!reducedMotion) progress.set(withTiming(1, { duration: 220, easing: Easing.bezier(0.23, 1, 0.32, 1) }));
-    } else {
-      progress.set(reducedMotion ? 0 : withTiming(0, { duration: 170, easing: Easing.out(Easing.quad) }));
-      timeout = setTimeout(() => setMounted(false), reducedMotion ? 0 : 180);
-    }
-    return () => { if (timeout) clearTimeout(timeout); };
-  }, [visible, progress, reducedMotion]);
-
-  if (!mounted) return null;
-  return <Modal transparent visible={mounted} animationType="none" statusBarTranslucent onRequestClose={onClose}>
+  return <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }, backdropStyle]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" onPress={onClose} style={StyleSheet.absoluteFill} />
-      </Animated.View>
-      <Animated.View style={[{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingBottom: Math.max(insets.bottom, 18), overflow: 'hidden', borderWidth: 1, borderColor: c.line }, sheetMotionStyle]}>
-        <View style={{ minHeight: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 22, paddingTop: 8 }}>
-          <Text style={{ flex: 1, color: c.text, fontSize: 21, lineHeight: 27, fontWeight: '700' }}>{title}</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8} style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={20} color={c.text} /></Pressable>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" onPress={onClose} style={StyleSheet.absoluteFill}>
+          <BlurView tint="dark" intensity={28} pointerEvents="none" style={StyleSheet.absoluteFill} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: c.overlay }]} />
+        </Pressable>
+        <NativeAnimated.View style={{ maxHeight: '92%', backgroundColor: c.header, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden', paddingBottom: Math.max(insets.bottom, 12), zIndex: 1, elevation: 1, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, boxShadow: c.modalShadow }}>
+        <View style={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: 15, backgroundColor: c.header, borderBottomWidth: 1, borderBottomColor: c.modalDivider }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
+            <View style={{ width: 50, height: 50, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Icon name={titleIcon} size={24} color="#FFFFFF" /></View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.76)', fontSize: 10, letterSpacing: 1.6, fontWeight: '800' }}>OWNLY · TU ESPACIO</Text>
+              <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 27, fontWeight: '700' }}>{title}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={20} color="#FFFFFF" /></Pressable>
+          </View>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 18, paddingHorizontal: 22, paddingTop: 7, paddingBottom: 18 }}>
-          {children}
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1, backgroundColor: c.header }} contentContainerStyle={{ gap: 18, paddingHorizontal: 22, paddingTop: 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+          <ThemeScope theme={sheetTheme}>{children}</ThemeScope>
         </ScrollView>
-      </Animated.View>
+        </NativeAnimated.View>
+      </View>
     </KeyboardAvoidingView>
   </Modal>;
 }

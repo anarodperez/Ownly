@@ -52,7 +52,7 @@ export function AuthScreen({ biometricFallback = false, onUseBiometric }: { biom
     }
   }
 
-  const dark = themeMode === 'dark' || (themeMode === 'system' && c.background === '#1A1425');
+  const dark = c.text === '#F2F0F8';
   const authBackground = dark ? '#211A31' : '#EDE8F6';
   return <SafeAreaView style={{ flex: 1, backgroundColor: authBackground }}>
     <View pointerEvents="none" style={{ position: 'absolute', top: -125, right: -105, width: 320, height: 320, borderRadius: 200, backgroundColor: dark ? '#7552AD' : '#C7B5E7', opacity: dark ? 0.25 : 0.4 }} />

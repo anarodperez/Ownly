@@ -4,7 +4,7 @@ import { AppSectionHeader, Button, EmptyState, Field, Screen, SectionTitle, Segm
 import { Icon } from '@/components/system-icon';
 import { ShoppingListPanel } from '@/components/shopping-list-panel';
 import { useOwnly } from '@/providers/ownly-provider';
-import { useTheme } from '@/theme';
+import { modalTheme, useTheme } from '@/theme';
 import type { HomeTask, HomeTaskCategory } from '@/types';
 
 type Area = 'shopping' | 'tasks' | 'cleaning' | 'calendar';
@@ -139,7 +139,7 @@ function TaskRow({ task, last, onToggle, onEdit, onDelete }: { task: HomeTask; l
 }
 
 function TaskSheet({ visible, initial, initialDate, initialCategory, onClose, onSave }: { visible: boolean; initial?: HomeTask; initialDate: string; initialCategory: HomeTaskCategory; onClose: () => void; onSave: (entry: Omit<HomeTask, 'id'>) => Promise<void> }) {
-  const c = useTheme(useOwnly().themeMode);
+  const c = modalTheme(useTheme(useOwnly().themeMode));
   const [title, setTitle] = useState(initial?.title ?? '');
   const [category, setCategory] = useState<HomeTaskCategory>(initial?.category ?? initialCategory);
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? initialDate);
@@ -150,11 +150,11 @@ function TaskSheet({ visible, initial, initialDate, initialCategory, onClose, on
     <View style={{ gap: 14 }}>
       <Field label="Tarea" value={title} onChangeText={setTitle} placeholder="Ej. Limpiar el baño" />
       <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Categoría</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{categories.map((option) => <Pressable key={option} onPress={() => setCategory(option)} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, borderRadius: 13, backgroundColor: category === option ? c.primarySoft : c.surfaceAlt }}><Icon name={categoryIcon[option]} size={16} color={category === option ? c.primary : c.muted} /><Text style={{ color: category === option ? c.primary : c.muted, fontSize: 12, fontWeight: '600' }}>{option}</Text></Pressable>)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{categories.map((option) => <Pressable key={option} onPress={() => setCategory(option)} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, borderRadius: 13, backgroundColor: category === option ? c.primarySoft : c.surfaceAlt }}><Icon name={categoryIcon[option]} size={16} color={category === option ? c.primary : c.inputText} /><Text style={{ color: category === option ? c.primary : c.inputText, fontSize: 12, fontWeight: '600' }}>{option}</Text></Pressable>)}</View>
       <Field label="Fecha (AAAA-MM-DD)" value={dueDate} onChangeText={setDueDate} placeholder="Opcional" />
       {invalidDate ? <Text style={{ color: c.red, fontSize: 12 }}>Escribe una fecha válida, por ejemplo 2026-12-24.</Text> : null}
       <Field label="Notas" value={notes} onChangeText={setNotes} placeholder="Detalles, frecuencia, productos…" multiline textAlignVertical="top" style={{ minHeight: 78 }} />
-      <Button title={initial ? 'Guardar cambios' : 'Crear tarea'} loading={saving} disabled={!title.trim() || invalidDate} onPress={async () => { setSaving(true); try { await onSave({ title: title.trim(), category, dueDate: dueDate || undefined, notes: notes.trim(), completed: initial?.completed ?? false }); } finally { setSaving(false); } }} />
+      <Button title={initial ? 'Guardar cambios' : 'Crear tarea'} icon={initial ? 'check' : 'plus'} loading={saving} disabled={!title.trim() || invalidDate} onPress={async () => { setSaving(true); try { await onSave({ title: title.trim(), category, dueDate: dueDate || undefined, notes: notes.trim(), completed: initial?.completed ?? false }); } finally { setSaving(false); } }} />
     </View>
   </Sheet>;
 }

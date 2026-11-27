@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { AppSectionHeader, Button, EmptyState, Field, Screen, SectionTitle, Segmented, Sheet, Surface } from '@/components/primitives';
 import { Icon } from '@/components/system-icon';
 import { useOwnly } from '@/providers/ownly-provider';
-import { useTheme } from '@/theme';
+import { modalTheme, useTheme } from '@/theme';
 import type { Home, InventoryItem } from '@/types';
 
 export default function HomeDetailsScreen() {
@@ -128,7 +128,7 @@ function InfoRow({ icon, title, detail, last = false }: { icon: 'rent' | 'calend
 }
 
 function InventoryItemSheet({ visible, initial, onClose, onSave }: { visible: boolean; initial?: InventoryItem; onClose: () => void; onSave: (entry: Omit<InventoryItem, 'id'>) => Promise<void> }) {
-  const c = useTheme(useOwnly().themeMode);
+  const c = modalTheme(useTheme(useOwnly().themeMode));
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? 'Comida');
   const [quantity, setQuantity] = useState(String(initial?.quantity ?? 0));
@@ -146,8 +146,8 @@ function InventoryItemSheet({ visible, initial, onClose, onSave }: { visible: bo
       <Field label="Avisarme al llegar a" value={minQuantity} onChangeText={setMinQuantity} keyboardType="decimal-pad" placeholder="1" />
       <Field label="Categoría" value={category} onChangeText={setCategory} placeholder="Comida, higiene, limpieza…" />
       <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>Dónde lo guardas</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{(['Despensa', 'Nevera', 'Congelador', 'Baño', 'Limpieza', 'Otro'] as const).map((option) => <Pressable key={option} onPress={() => setLocation(option)} style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 13, backgroundColor: location === option ? c.primarySoft : c.surfaceAlt }}><Text style={{ color: location === option ? c.primary : c.muted, fontSize: 13, fontWeight: '600' }}>{option}</Text></Pressable>)}</View>
-      <Button title={initial ? 'Guardar producto' : 'Añadir producto'} loading={saving} disabled={!name.trim()} onPress={async () => { setSaving(true); try { await onSave({ name: name.trim(), category: category.trim() || 'Otros', quantity: Math.max(0, Number(quantity.replace(',', '.')) || 0), unit: unit.trim() || 'unidad', minQuantity: Math.max(0, Number(minQuantity.replace(',', '.')) || 0), location }); } finally { setSaving(false); } }} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{(['Despensa', 'Nevera', 'Congelador', 'Baño', 'Limpieza', 'Otro'] as const).map((option) => <Pressable key={option} onPress={() => setLocation(option)} style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 13, backgroundColor: location === option ? c.primarySoft : c.surfaceAlt }}><Text style={{ color: location === option ? c.primary : c.inputText, fontSize: 13, fontWeight: '600' }}>{option}</Text></Pressable>)}</View>
+      <Button title={initial ? 'Guardar producto' : 'Añadir producto'} icon={initial ? 'check' : 'plus'} loading={saving} disabled={!name.trim()} onPress={async () => { setSaving(true); try { await onSave({ name: name.trim(), category: category.trim() || 'Otros', quantity: Math.max(0, Number(quantity.replace(',', '.')) || 0), unit: unit.trim() || 'unidad', minQuantity: Math.max(0, Number(minQuantity.replace(',', '.')) || 0), location }); } finally { setSaving(false); } }} />
     </View>
   </Sheet>;
 }
@@ -173,7 +173,7 @@ function HomeEditSheet({ visible, home, onClose }: { visible: boolean; home: Hom
       <Field label="Alquiler mensual (€)" value={rent} onChangeText={setRent} placeholder="720" keyboardType="decimal-pad" />
       <Field label="Fecha de entrada" value={moveIn} onChangeText={setMoveIn} placeholder="AAAA-MM-DD" />
       <Field label="Notas" value={notes} onChangeText={setNotes} placeholder="Detalles que quieras recordar" multiline textAlignVertical="top" style={{ minHeight: 82 }} />
-      <Button title="Guardar cambios" loading={saving} onPress={() => void save()} />
+      <Button title="Guardar cambios" icon="check" loading={saving} onPress={() => void save()} />
     </View>
   </Sheet>;
 }

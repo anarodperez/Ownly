@@ -80,7 +80,7 @@ export default function FinanceScreen() {
       <View style={{ flex: 1 }}><Button title="Añadir gasto" icon="expense" onPress={() => { setKind('expense'); setSheet(true); }} /></View>
       <View style={{ flex: 1 }}><Button title="Añadir ingreso" icon="income" kind="secondary" onPress={() => { setKind('income'); setSheet(true); }} /></View>
     </View>
-    <Sheet visible={sheet} onClose={() => { setSheet(false); setEditing(null); }} title={editing ? 'Editar movimiento' : kind === 'expense' ? 'Añadir gasto' : 'Añadir ingreso'}><TransactionForm key={editing?.id ?? `new-${kind}`} kind={kind} initial={editing ?? undefined} onSave={save} onCancel={() => { setSheet(false); setEditing(null); }} /></Sheet>
+    <Sheet visible={sheet} onClose={() => { setSheet(false); setEditing(null); }} title={editing ? 'Editar movimiento' : kind === 'expense' ? 'Añadir gasto' : 'Añadir ingreso'}><TransactionForm key={editing?.id ?? `new-${kind}`} kind={kind} initial={editing ?? undefined} onSave={save} /></Sheet>
   </Screen>;
 }
 

@@ -50,7 +50,7 @@ export function BiometricLockScreen({ onUsePassword }: { onUsePassword: () => vo
       {message ? <Text accessibilityRole="alert" style={{ color: c.red, fontSize: 13, textAlign: 'center' }}>{message}</Text> : null}
       <View style={{ width: '100%', gap: 8, marginTop: 6 }}>
         <Button title="Desbloquear con biometría" icon="fingerprint" loading={busy} onPress={() => void unlock()} />
-        <Button title="Cancelar y usar correo y contraseña" kind="quiet" onPress={onUsePassword} />
+        <Button title="Cancelar y usar correo y contraseña" icon="back" kind="quiet" onPress={onUsePassword} />
       </View>
     </View>
   </SafeAreaView>;

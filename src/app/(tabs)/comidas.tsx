@@ -77,7 +77,7 @@ function RecipeSheet({ visible, initial, onClose, onSave }: { visible: boolean; 
       <Field label="Ingredientes o pasos" value={description} onChangeText={setDescription} placeholder="Escribe una nota breve" multiline textAlignVertical="top" style={{ minHeight: 94 }} />
       <Field label="Tiempo aproximado (min)" value={minutes} onChangeText={setMinutes} placeholder="20" keyboardType="number-pad" />
       <Field label="Enlace a vídeo" value={videoUrl} onChangeText={setVideoUrl} placeholder="https://… (opcional)" keyboardType="url" autoCapitalize="none" />
-      <Button title={initial ? 'Guardar cambios' : 'Guardar receta'} loading={saving} disabled={!title.trim()} onPress={async () => {
+      <Button title={initial ? 'Guardar cambios' : 'Guardar receta'} icon="check" loading={saving} disabled={!title.trim()} onPress={async () => {
         const url = videoUrl.trim();
         if (url && !/^https?:\/\//i.test(url)) { Alert.alert('Revisa el enlace', 'Incluye http:// o https:// al principio.'); return; }
         setSaving(true);

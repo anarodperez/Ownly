@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
-import { AppSectionHeader, Button, Field, PasswordField, Screen, SectionTitle, Surface } from '@/components/primitives';
+import Storage from 'expo-sqlite/kv-store';
+import { AppSectionHeader, Button, Field, PasswordField, Screen, Surface } from '@/components/primitives';
 import { Icon, type IconName } from '@/components/system-icon';
 import { useOwnly } from '@/providers/ownly-provider';
 import { useTheme, type ThemeMode } from '@/theme';
@@ -13,6 +14,9 @@ const themes: { value: ThemeMode; label: string; icon: IconName }[] = [
   { value: 'system', label: 'Sistema', icon: 'device' },
 ];
 const accordionLayout = LinearTransition.duration(220).reduceMotion(ReduceMotion.System);
+const accordionStorageKey = 'ownly.settings.accordions.v1';
+const defaultOpenSections = { account: true, security: false };
+type AccordionKey = keyof typeof defaultOpenSections;
 
 export default function SettingsScreen() {
   const { session, ready, remoteReady, themeMode, setThemeMode, signOut, updateDisplayName, changePassword, biometricEnabled, enableBiometric, disableBiometric } = useOwnly();
@@ -25,10 +29,36 @@ export default function SettingsScreen() {
   const [passwordAgain, setPasswordAgain] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
   const [savingBiometric, setSavingBiometric] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(true);
-  const [securityOpen, setSecurityOpen] = useState(false);
+  const [openSections, setOpenSections] = useState(defaultOpenSections);
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const preferencesTouched = useRef(false);
 
   useEffect(() => { setDisplayName(String(session?.user.user_metadata?.display_name ?? '')); }, [session?.user.id, session?.user.user_metadata?.display_name]);
+
+  useEffect(() => {
+    let active = true;
+    void Storage.getItem(accordionStorageKey).then((stored) => {
+      if (!active || !stored || preferencesTouched.current) return;
+      try {
+        const saved = JSON.parse(stored) as Partial<Record<AccordionKey, unknown>>;
+        setOpenSections({
+          account: typeof saved.account === 'boolean' ? saved.account : defaultOpenSections.account,
+          security: typeof saved.security === 'boolean' ? saved.security : defaultOpenSections.security,
+        });
+      } catch { /* Keep the defaults if saved preferences are invalid. */ }
+    }).catch(() => undefined).finally(() => { if (active) setPreferencesLoaded(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!preferencesLoaded) return;
+    void Storage.setItem(accordionStorageKey, JSON.stringify(openSections)).catch(() => undefined);
+  }, [openSections, preferencesLoaded]);
+
+  function toggleSection(section: AccordionKey) {
+    preferencesTouched.current = true;
+    setOpenSections((current) => ({ ...current, [section]: !current[section] }));
+  }
 
   async function saveName() {
     setSavingName(true);
@@ -86,30 +116,17 @@ export default function SettingsScreen() {
   if (!session) return <Redirect href="/sign-in" />;
 
   return <Screen header={<AppSectionHeader title="Ajustes" icon="settings" subtitle="Tu cuenta y tus preferencias." onBack={() => router.back()} showSettings={false} />}>
-
-    <Surface style={{ padding: 0, overflow: 'hidden' }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: accountOpen }} onPress={() => setAccountOpen((open) => !open)} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 17 }}>
-        <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: c.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="account" color={c.blue} size={20} /></View>
-        <Text style={{ flex: 1, color: c.text, fontSize: 16, fontWeight: '700' }}>Mi cuenta</Text>
-        <Icon name={accountOpen ? 'chevronDown' : 'chevronRight'} color={c.muted} size={21} />
-      </Pressable>
-      {accountOpen ? <Animated.View layout={accordionLayout} style={{ paddingHorizontal: 17, paddingBottom: 18, gap: 16 }}>
+    <Surface style={{ padding: 8, gap: 3 }}>
+      <SettingsAccordion icon="account" title="Mi cuenta" detail={session.user.email ?? 'Perfil y nombre visible'} isOpen={openSections.account} onToggle={() => toggleSection('account')}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: c.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="account" color={c.blue} size={23} /></View>
-          <View style={{ flex: 1, gap: 3 }}><Text style={{ color: c.text, fontWeight: '600', fontSize: 15 }}>{displayName || session?.user.email}</Text><Text style={{ color: c.muted, fontSize: 13 }}>{session?.user.email}</Text></View>
+          <View style={{ flex: 1, gap: 3 }}><Text style={{ color: c.text, fontWeight: '600', fontSize: 15 }}>{displayName || session.user.email}</Text><Text style={{ color: c.muted, fontSize: 13 }}>{session.user.email}</Text></View>
         </View>
         <Field label="Nombre visible" value={displayName} onChangeText={setDisplayName} placeholder="Cómo quieres que te llamemos" autoCapitalize="words" autoComplete="name" />
         <Button title="Guardar nombre" icon="check" kind="secondary" loading={savingName} disabled={!displayName.trim()} onPress={() => void saveName()} />
-      </Animated.View> : null}
-    </Surface>
-
-    <Surface style={{ padding: 0, overflow: 'hidden' }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: securityOpen }} onPress={() => setSecurityOpen((open) => !open)} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 17 }}>
-        <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="lock" color={c.primary} size={19} /></View>
-        <Text style={{ flex: 1, color: c.text, fontSize: 16, fontWeight: '700' }}>Seguridad</Text>
-        <Icon name={securityOpen ? 'chevronDown' : 'chevronRight'} color={c.muted} size={21} />
-      </Pressable>
-      {securityOpen ? <Animated.View layout={accordionLayout} style={{ paddingHorizontal: 17, paddingBottom: 18, gap: 15 }}>
+      </SettingsAccordion>
+      <View style={{ height: 1, marginHorizontal: 14, backgroundColor: c.line }} />
+      <SettingsAccordion icon="lock" title="Seguridad" detail="Biometría y contraseña" isOpen={openSections.security} onToggle={() => toggleSection('security')}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 42, height: 42, borderRadius: 15, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="fingerprint" color={c.primary} size={22} /></View>
           <View style={{ flex: 1, gap: 3 }}><Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Huella o reconocimiento facial</Text><Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{biometricEnabled ? 'Activado en este móvil.' : 'Usa la biometría configurada en tu móvil.'}</Text></View>
@@ -119,32 +136,56 @@ export default function SettingsScreen() {
         <View style={{ gap: 4 }}><Text style={{ color: c.text, fontWeight: '600', fontSize: 15 }}>Contraseña</Text><Text style={{ color: c.muted, fontSize: 13 }}>Cámbiala cuando quieras.</Text></View>
         <PasswordField label="Nueva contraseña" value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres" autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
         <PasswordField label="Repite la contraseña" value={passwordAgain} onChangeText={setPasswordAgain} placeholder="Vuelve a escribirla" autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
-        <Button title="Actualizar contraseña" icon="lock" kind="secondary" loading={savingPassword} disabled={!password || !passwordAgain} onPress={() => void savePassword()} />
-      </Animated.View> : null}
+        <Button title="Actualizar contraseña" icon="check" kind="secondary" loading={savingPassword} disabled={!password || !passwordAgain} onPress={() => void savePassword()} />
+      </SettingsAccordion>
     </Surface>
 
-    <View style={{ gap: 12 }}>
-      <SectionTitle title="Apariencia" />
-      <Surface style={{ gap: 13 }}>
-        <Text style={{ color: c.muted, fontSize: 13 }}>Elige cómo quieres ver Ownly.</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {themes.map((option) => {
-            const selected = themeMode === option.value;
-            return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setThemeMode(option.value)} style={{ flex: 1, minHeight: 78, borderRadius: 16, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: selected ? c.primarySoft : c.surfaceAlt, borderWidth: 1, borderColor: selected ? c.primary : 'transparent' }}>
-              <Icon name={option.icon} color={selected ? c.primary : c.muted} size={21} />
-              <Text style={{ color: selected ? c.primary : c.muted, fontSize: 12, fontWeight: selected ? '700' : '500' }}>{option.label}</Text>
-            </Pressable>;
-          })}
-        </View>
-      </Surface>
-    </View>
+    <Surface style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: c.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="sun" color={c.blue} size={22} /></View>
+        <View style={{ flex: 1, gap: 4 }}><Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Apariencia</Text><Text style={{ color: c.muted, fontSize: 13 }}>Elige el tema de Ownly.</Text></View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 9 }}>
+        {themes.map((option) => {
+          const selected = themeMode === option.value;
+          const previewBackground = option.value === 'dark' ? '#171221' : '#F3F0F9';
+          const previewHeader = option.value === 'dark' ? '#493967' : '#51378F';
+          const previewAccent = option.value === 'dark' ? '#AD91EF' : '#6849AA';
+          return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setThemeMode(option.value)} style={({ pressed }) => [{ flex: 1, minHeight: 88, borderRadius: 17, padding: 11, justifyContent: 'space-between', gap: 10, backgroundColor: selected ? c.primarySoft : c.surfaceAlt, borderWidth: 1.5, borderColor: selected ? c.primary : c.line }, pressed ? { opacity: 0.84 } : null]}>
+            <View style={{ height: 24, flexDirection: 'row', gap: 4, overflow: 'hidden', borderRadius: 7 }}>
+              <View style={{ flex: 1, backgroundColor: previewBackground }} />
+              <View style={{ width: 13, backgroundColor: previewHeader }} />
+              <View style={{ width: 13, backgroundColor: previewAccent }} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name={option.icon} color={selected ? c.primary : c.muted} size={16} /><Text style={{ color: selected ? c.primary : c.text, fontSize: 12, fontWeight: selected ? '700' : '600' }}>{option.label}</Text></View>
+              {selected ? <Icon name="check" color={c.primary} size={16} /> : null}
+            </View>
+          </Pressable>;
+        })}
+      </View>
+    </Surface>
 
-    <View style={{ gap: 12 }}>
-      <SectionTitle title="Sesión" />
-      <Surface style={{ gap: 10 }}>
-        <Text style={{ color: c.muted, fontSize: 13, lineHeight: 19 }}>Tus datos seguirán guardados. Se cerrará el acceso en este móvil.</Text>
-        <Button title="Cerrar sesión" icon="logout" kind="destructive" loading={signingOut} onPress={confirmSignOut} />
-      </Surface>
-    </View>
+    <Surface style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: c.redSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="logout" color={c.red} size={21} /></View>
+        <View style={{ flex: 1, gap: 4 }}><Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Sesión</Text><Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>Tus datos seguirán guardados en tu cuenta.</Text></View>
+      </View>
+      <Button title="Cerrar sesión" icon="logout" kind="destructive" loading={signingOut} onPress={confirmSignOut} />
+    </Surface>
   </Screen>;
+}
+
+function SettingsAccordion({ icon, title, detail, isOpen, onToggle, children }: { icon: IconName; title: string; detail: string; isOpen: boolean; onToggle: () => void; children: ReactNode }) {
+  const c = useTheme(useOwnly().themeMode);
+  return <View>
+    <Pressable accessibilityRole="button" accessibilityLabel={title + ', ' + (isOpen ? 'contraer' : 'expandir')} accessibilityState={{ expanded: isOpen }} onPress={onToggle} style={({ pressed }) => [{ minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 15, borderCurve: 'continuous', backgroundColor: isOpen ? c.primarySoft : 'transparent' }, pressed ? { opacity: 0.84 } : null]}>
+      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={c.primary} size={21} /></View>
+      <View style={{ flex: 1, gap: 4 }}><Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>{title}</Text><Text numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>{detail}</Text></View>
+      <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} color={c.primary} size={21} />
+    </Pressable>
+    {isOpen ? <Animated.View layout={accordionLayout} style={{ paddingHorizontal: 13, paddingTop: 16, paddingBottom: 18, gap: 16 }}>
+      {children}
+    </Animated.View> : null}
+  </View>;
 }
