@@ -101,12 +101,19 @@ export function Button({ title, onPress, icon, kind = 'primary', disabled = fals
   </Pressable></Animated.View>;
 }
 
-export function Field({ label, accessory, containerStyle, ...props }: TextInputProps & { label?: string; accessory?: ReactNode; containerStyle?: ViewStyle }) {
+export function Field({ label, accessory, containerStyle, autoGrow = false, onContentSizeChange, scrollEnabled, ...props }: TextInputProps & { label?: string; accessory?: ReactNode; containerStyle?: ViewStyle; autoGrow?: boolean }) {
   const c = useTheme(useOwnly().themeMode);
+  const [autoHeight, setAutoHeight] = useState(54);
+  const maxAutoHeight = 180;
+  function handleContentSizeChange(event: Parameters<NonNullable<TextInputProps['onContentSizeChange']>>[0]) {
+    const height = Math.min(maxAutoHeight, Math.max(54, Math.ceil(event.nativeEvent.contentSize.height)));
+    setAutoHeight(height);
+    onContentSizeChange?.(event);
+  }
   return <View style={[{ gap: 8 }, containerStyle]}>
     {label ? <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>{label}</Text> : null}
     <View style={accessory ? { minHeight: 50, flexDirection: 'row', alignItems: 'center', backgroundColor: c.surfaceAlt, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line } : undefined}>
-      <TextInput placeholderTextColor={c.inputMuted} {...props} style={[{ minHeight: 50, backgroundColor: accessory ? 'transparent' : c.surfaceAlt, color: c.inputText, borderRadius: 14, borderWidth: accessory ? 0 : 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, borderCurve: 'continuous' }, accessory ? { flex: 1, paddingRight: 0 } : undefined, props.style]} />
+      <TextInput placeholderTextColor={c.inputMuted} {...props} onContentSizeChange={autoGrow ? handleContentSizeChange : onContentSizeChange} scrollEnabled={autoGrow ? autoHeight >= maxAutoHeight : scrollEnabled} style={[{ minHeight: 50, backgroundColor: accessory ? 'transparent' : c.surfaceAlt, color: c.inputText, borderRadius: 14, borderWidth: accessory ? 0 : 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, borderCurve: 'continuous' }, accessory ? { flex: 1, paddingRight: 0 } : undefined, props.style, autoGrow ? { height: autoHeight, minHeight: 54, maxHeight: maxAutoHeight, paddingVertical: 12 } : undefined]} />
       {accessory}
     </View>
   </View>;

@@ -95,7 +95,6 @@ function RecipeSheet({ visible, initial, onClose, onSave }: { visible: boolean; 
   const [selectedMeals, setSelectedMeals] = useState<string[]>(initial?.mealTypes ?? []);
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>(initial?.ingredients ?? []);
   const [steps, setSteps] = useState<string[]>(initial?.steps ?? []);
-  const [stepHeights, setStepHeights] = useState<number[]>(initial?.steps.map(() => 54) ?? []);
   const [saving, setSaving] = useState(false);
 
   function toggle(list: string[], setList: (next: string[]) => void, value: string) {
@@ -138,26 +137,23 @@ function RecipeSheet({ visible, initial, onClose, onSave }: { visible: boolean; 
       <SheetAccordion icon="tasks" title="Preparación" detail={`${steps.length} ${steps.length === 1 ? 'paso' : 'pasos'} · instrucciones en orden`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Text style={{ flex: 1, color: c.muted, fontSize: 13, lineHeight: 18 }}>Describe qué hacer paso a paso.</Text>
-          <Pressable accessibilityRole="button" onPress={() => { setSteps((current) => [...current, '']); setStepHeights((current) => [...current, 54]); }} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 12, backgroundColor: c.primarySoft }}><Icon name="plus" color={c.primary} size={16} /><Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 }}>Añadir</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setSteps((current) => [...current, ''])} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 12, backgroundColor: c.primarySoft }}><Icon name="plus" color={c.primary} size={16} /><Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 }}>Añadir</Text></Pressable>
         </View>
         {steps.length ? steps.map((step, index) => <View key={`step-${index}`} style={{ padding: 12, gap: 9, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
             <View style={{ marginTop: 29, width: 28, height: 28, borderRadius: 10, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 12, fontWeight: '700', color: c.primary }}>{index + 1}</Text></View>
-            <Field containerStyle={{ flex: 1, minWidth: 0 }} label={`Paso ${index + 1} *`} accessibilityLabel={`Paso ${index + 1}`} value={step} onChangeText={(value) => updateStep(index, value)} onContentSizeChange={(event) => {
-              const height = Math.min(168, Math.max(54, Math.ceil(event.nativeEvent.contentSize.height + 24)));
-              setStepHeights((current) => current.map((currentHeight, i) => i === index ? height : currentHeight));
-            }} placeholder="Describe qué hay que hacer..." multiline scrollEnabled={(stepHeights[index] ?? 54) >= 168} textAlignVertical="top" style={{ width: '100%', height: stepHeights[index] ?? 54, minHeight: 54, paddingVertical: 12, lineHeight: 21, backgroundColor: c.surfaceAlt }} />
+            <Field autoGrow containerStyle={{ flex: 1, minWidth: 0 }} label={`Paso ${index + 1} *`} accessibilityLabel={`Paso ${index + 1}`} value={step} onChangeText={(value) => updateStep(index, value)} placeholder="Describe qué hay que hacer..." multiline textAlignVertical="top" style={{ width: '100%', lineHeight: 21, backgroundColor: c.surfaceAlt }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 5 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Subir paso" disabled={index === 0} onPress={() => { setSteps((current) => moveItem(current, index, index - 1)); setStepHeights((current) => moveItem(current, index, index - 1)); }} style={{ width: 36, height: 34, borderRadius: 11, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: index === 0 ? 0.4 : 1 }}><Icon name="arrowUp" color={c.primary} size={16} /></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Bajar paso" disabled={index === steps.length - 1} onPress={() => { setSteps((current) => moveItem(current, index, index + 1)); setStepHeights((current) => moveItem(current, index, index + 1)); }} style={{ width: 36, height: 34, borderRadius: 11, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: index === steps.length - 1 ? 0.4 : 1 }}><Icon name="arrowDown" color={c.primary} size={16} /></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Eliminar paso" onPress={() => { setSteps((current) => current.filter((_, i) => i !== index)); setStepHeights((current) => current.filter((_, i) => i !== index)); }} style={{ width: 36, height: 34, borderRadius: 11, backgroundColor: c.redSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={c.red} size={16} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Subir paso" disabled={index === 0} onPress={() => setSteps((current) => moveItem(current, index, index - 1))} style={{ width: 36, height: 34, borderRadius: 11, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: index === 0 ? 0.4 : 1 }}><Icon name="arrowUp" color={c.primary} size={16} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Bajar paso" disabled={index === steps.length - 1} onPress={() => setSteps((current) => moveItem(current, index, index + 1))} style={{ width: 36, height: 34, borderRadius: 11, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: index === steps.length - 1 ? 0.4 : 1 }}><Icon name="arrowDown" color={c.primary} size={16} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Eliminar paso" onPress={() => setSteps((current) => current.filter((_, i) => i !== index))} style={{ width: 36, height: 34, borderRadius: 11, backgroundColor: c.redSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={c.red} size={16} /></Pressable>
           </View>
         </View>) : <Text style={{ color: c.muted, fontSize: 13 }}>Añade los pasos para seguir la receta mientras cocinas.</Text>}
       </SheetAccordion>
 
       <SheetAccordion icon="receipt" title="Notas" detail={description ? 'Nota guardada' : 'Trucos, sustituciones y consejos'}>
-        <Field label="Notas de la receta" value={description} onChangeText={setDescription} placeholder="Escribe aquí tus notas..." multiline textAlignVertical="top" style={{ minHeight: 76 }} />
+        <Field autoGrow label="Notas de la receta" value={description} onChangeText={setDescription} placeholder="Escribe aquí tus notas..." multiline textAlignVertical="top" />
       </SheetAccordion>
       <SheetAccordion icon="link" title="Vídeo" detail={videoUrl ? 'Enlace añadido · se verá en la receta' : 'Añade un vídeo de YouTube o TikTok'}>
         <Field label="Enlace de YouTube o TikTok" value={videoUrl} onChangeText={setVideoUrl} placeholder="https://youtu.be/..." keyboardType="url" autoCapitalize="none" autoCorrect={false} />
@@ -180,7 +176,7 @@ function RecipeSheet({ visible, initial, onClose, onSave }: { visible: boolean; 
         setSaving(false);
         if (saved) {
           setTitle(''); setDescription(''); setMinutes(''); setServings(''); setVideoUrl('');
-          setSelectedFood([]); setSelectedMeals([]); setIngredients([]); setSteps([]); setStepHeights([]);
+          setSelectedFood([]); setSelectedMeals([]); setIngredients([]); setSteps([]);
         }
       }} />
     </View>
@@ -189,7 +185,7 @@ function RecipeSheet({ visible, initial, onClose, onSave }: { visible: boolean; 
 
 function IngredientEditorRow({ ingredient, index, onChange, onRemove }: { ingredient: RecipeIngredient; index: number; onChange: (patch: Partial<RecipeIngredient>) => void; onRemove: () => void }) {
   const { themeMode } = useOwnly();
-  const c = modalTheme(useTheme(themeMode));
+  const c = useTheme(themeMode);
   const [unitsOpen, setUnitsOpen] = useState(false);
   const unitOptions = ingredient.unit && !ingredientUnits.includes(ingredient.unit) ? [ingredient.unit, ...ingredientUnits] : ingredientUnits;
   return <View style={{ padding: 13, gap: 11, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
