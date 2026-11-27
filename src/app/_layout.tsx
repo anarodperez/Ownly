@@ -1,0 +1,39 @@
+import { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Alert } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ActivityIndicator, View } from 'react-native';
+import { BiometricLockScreen } from '@/components/biometric-lock-screen';
+import { AuthScreen } from '@/components/auth-screen';
+import { OwnlyProvider, useOwnly } from '@/providers/ownly-provider';
+import { useTheme } from '@/theme';
+
+function RootNavigator() {
+  const { themeMode, session, authNotice, clearAuthNotice, biometricReady, biometricEnabled, biometricUnlocked, biometricPasswordFallback, showPasswordLoginWithBiometric, returnToBiometricLogin } = useOwnly();
+  const c = useTheme(themeMode);
+
+  useEffect(() => {
+    if (!session || !authNotice) return;
+    Alert.alert('Correo confirmado', authNotice);
+    clearAuthNotice();
+  }, [session, authNotice, clearAuthNotice]);
+
+  const locked = !!session && biometricEnabled && !biometricUnlocked;
+  return <View style={{ flex: 1, backgroundColor: c.background }}>
+    <StatusBar style={c.text === '#F2F0F8' ? 'light' : 'dark'} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.background }, animation: 'fade' }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="setup" />
+      <Stack.Screen name="sign-in" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="settings" />
+    </Stack>
+    {!biometricReady ? <View style={{ position: 'absolute', inset: 0, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.primary} size="large" /></View> : null}
+    {locked ? <View style={{ position: 'absolute', inset: 0, zIndex: 10 }}>{biometricPasswordFallback ? <AuthScreen biometricFallback onUseBiometric={returnToBiometricLogin} /> : <BiometricLockScreen onUsePassword={showPasswordLoginWithBiometric} />}</View> : null}
+  </View>;
+}
+
+export default function RootLayout() {
+  return <SafeAreaProvider><OwnlyProvider><RootNavigator /></OwnlyProvider></SafeAreaProvider>;
+}

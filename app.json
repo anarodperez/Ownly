@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Ownly",
+    "slug": "ownly",
+    "scheme": "ownly",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.ownly.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#6750A4"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Ownly usa Face ID para desbloquear tu sesión guardada."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ownly necesita acceso a tus fotos para guardar imágenes de tu casa.",
+          "cameraPermission": "Ownly necesita acceso a la cámara para fotografiar tu casa.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
