@@ -39,11 +39,22 @@ export type HomeTask = {
   completed: boolean;
 };
 
+export type RecipeIngredient = {
+  name: string;
+  quantity: string;
+  unit: string;
+};
+
 export type Recipe = {
   id: string;
   title: string;
   description: string;
-  minutes: number;
+  minutes?: number;
+  servings?: number;
+  foodCategories: string[];
+  mealTypes: string[];
+  ingredients: RecipeIngredient[];
+  steps: string[];
   videoUrl?: string;
   favorite: boolean;
 };

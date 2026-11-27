@@ -2,7 +2,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 const names = {
   home: 'home-variant-outline',
+  dashboard: 'view-grid-outline',
   wallet: 'wallet-outline',
+  creditCard: 'credit-card-outline',
   basket: 'basket-outline',
   food: 'silverware-fork-knife',
   house: 'home-city-outline',
@@ -10,6 +12,8 @@ const names = {
   plus: 'plus',
   close: 'close',
   arrow: 'arrow-right',
+  arrowUp: 'arrow-up',
+  arrowDown: 'arrow-down',
   back: 'arrow-left',
   calendar: 'calendar-blank-outline',
   income: 'arrow-bottom-left',

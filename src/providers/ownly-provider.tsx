@@ -490,7 +490,9 @@ export function OwnlyProvider({ children }: { children: ReactNode }) {
       const { client, userId } = requireClient();
       const { data: row, error } = await client.from('recipes').insert({
         user_id: userId, title: entry.title, description: entry.description,
-        minutes: entry.minutes, video_url: entry.videoUrl || null,
+        minutes: entry.minutes ?? null, servings: entry.servings ?? null, food_categories: entry.foodCategories,
+        meal_types: entry.mealTypes, ingredients: entry.ingredients, steps: entry.steps,
+        video_url: entry.videoUrl || null,
       }).select('id').single();
       if (error) throw error;
       setData((current) => ({ ...current, recipes: [{ ...entry, id: row.id, favorite: false }, ...current.recipes] }));
@@ -498,7 +500,9 @@ export function OwnlyProvider({ children }: { children: ReactNode }) {
     updateRecipe: async (id, entry) => {
       const { client, userId } = requireClient();
       const { data: row, error } = await client.from('recipes').update({
-        title: entry.title, description: entry.description, minutes: entry.minutes, video_url: entry.videoUrl || null,
+        title: entry.title, description: entry.description, minutes: entry.minutes ?? null, video_url: entry.videoUrl || null,
+        servings: entry.servings ?? null, food_categories: entry.foodCategories, meal_types: entry.mealTypes,
+        ingredients: entry.ingredients, steps: entry.steps,
       }).eq('id', id).eq('user_id', userId).select('id').single();
       if (error) throw error;
       setData((current) => ({ ...current, recipes: current.recipes.map((recipe) => recipe.id === row.id ? { ...entry, id: row.id, favorite: recipe.favorite } : recipe) }));
@@ -598,7 +602,12 @@ async function loadRemote(userId: string): Promise<OwnlyData> {
     items: (items.data ?? []).map((row) => ({ id: row.id, title: row.title, type: row.item_type, checked: row.is_checked, price: row.estimated_price ? Number(row.estimated_price) : undefined, inventoryId: row.inventory_item_id ?? undefined, purchaseQuantity: Number(row.purchase_quantity ?? 1), createdAt: row.created_at })),
     inventory: (inventory.data ?? []).map((row) => ({ id: row.id, name: row.name, category: row.category, quantity: Number(row.quantity), unit: row.unit, minQuantity: Number(row.min_quantity), location: row.location })),
     tasks: (tasks.data ?? []).map((row) => ({ id: row.id, title: row.title, category: row.category, dueDate: row.due_date ?? undefined, notes: row.notes ?? '', completed: row.is_completed })),
-    recipes: (recipes.data ?? []).map((row) => ({ id: row.id, title: row.title, description: row.description ?? '', minutes: row.minutes ?? 0, videoUrl: row.video_url ?? undefined, favorite: row.is_favorite })),
+    recipes: (recipes.data ?? []).map((row) => ({
+      id: row.id, title: row.title, description: row.description ?? '', minutes: row.minutes ?? undefined,
+      servings: row.servings ?? undefined, foodCategories: row.food_categories ?? [], mealTypes: row.meal_types ?? [],
+      ingredients: row.ingredients ?? [], steps: row.steps ?? [], videoUrl: row.video_url ?? undefined,
+      favorite: row.is_favorite,
+    })),
     home: homeRow ? { name: homeRow.name, address: homeRow.address ?? '', rent: Number(homeRow.rent ?? 0), moveIn: homeRow.move_in ?? '', notes: homeRow.notes ?? '', photos: signedPhotos } : { name: 'Mi vivienda', address: '', rent: 0, moveIn: '', notes: '', photos: signedPhotos },
   };
 }

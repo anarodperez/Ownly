@@ -35,7 +35,7 @@ export default function HomeScreen() {
     catch (error) { Alert.alert('No se ha guardado', error instanceof Error ? error.message : 'Comprueba tu conexión y vuelve a intentarlo.'); }
   }
 
-  return <Screen header={<AppSectionHeader title="Inicio" icon="home" subtitle={`${greeting()}, así va tu dinero este ${monthName}.`} onAdd={() => { setKind('expense'); setSheet(true); }} />}>
+  return <Screen header={<AppSectionHeader title="Inicio" icon="dashboard" subtitle={`${greeting()}, así va tu dinero este ${monthName}.`} onAdd={() => { setKind('expense'); setSheet(true); }} />}>
 
     <Surface style={{ padding: 22, backgroundColor: c.primary, gap: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -106,8 +106,8 @@ export function TransactionForm({ kind, initial, onSave }: { kind: 'expense' | '
   useEffect(() => { setCategory(kind === 'income' ? 'Nómina' : 'Comida'); }, [kind]);
   const categories: Transaction['category'][] = kind === 'income' ? ['Nómina', 'Otros'] : ['Vivienda', 'Luz', 'Agua', 'Gas', 'Internet', 'Comida', 'Transporte', 'Salud', 'Ocio', 'Otros'];
   return <View style={{ gap: 16 }}>
-    <Field label="Concepto" value={title} onChangeText={setTitle} placeholder="Ej. Compra semanal" returnKeyType="next" />
-    <Field label="Cantidad (€)" value={amount} onChangeText={setAmount} placeholder="0,00" keyboardType="decimal-pad" />
+    <Field label="Concepto *" value={title} onChangeText={setTitle} placeholder="Ej. Compra semanal" returnKeyType="next" />
+    <Field label="Cantidad (€) *" value={amount} onChangeText={setAmount} placeholder="0,00" keyboardType="decimal-pad" />
     <View style={{ gap: 9 }}><Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>Categoría</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{categories.map((item) => <Pressable key={item} onPress={() => setCategory(item)} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: category === item ? c.primarySoft : c.surfaceAlt }}><Text style={{ color: category === item ? c.primary : c.inputText, fontSize: 13, fontWeight: '600' }}>{item}</Text></Pressable>)}</View></View>
     <Button title={initial ? 'Guardar cambios' : 'Guardar'} icon="check" loading={saving} disabled={!title.trim() || !Number.isFinite(Number(amount.replace(',', '.'))) || Number(amount.replace(',', '.')) <= 0} onPress={async () => { setSaving(true); await onSave({ title: title.trim(), amount: Number(amount.replace(',', '.')), category, kind, date: initial?.date ?? new Date().toISOString() }); setSaving(false); }} />
   </View>;

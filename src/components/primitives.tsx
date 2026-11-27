@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated as NativeAnimated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { BlurView } from 'expo-blur';
 import { modalTheme, ThemeScope, useTheme } from '@/theme';
 import { useOwnly } from '@/providers/ownly-provider';
 import { Icon, type IconName } from './system-icon';
@@ -33,10 +32,10 @@ export function AppSectionHeader({ title, icon, subtitle, onAdd, onBack, showSet
   return <View style={{ backgroundColor: c.header, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 20, gap: 17, borderBottomLeftRadius: 25, borderBottomRightRadius: 25, overflow: 'hidden' }}>
     <StatusBar style="light" />
     <View pointerEvents="none" style={{ position: 'absolute', top: -100, right: -85, width: 230, height: 230, borderRadius: 125, backgroundColor: c.headerAccent, opacity: 0.24 }} />
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}><Icon name="wallet" size={21} color="#FFFFFF" /></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}><Text style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 25, fontWeight: '800' }}>O</Text></View>
       <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700', letterSpacing: 0.1, flex: 1 }}>Ownly</Text>
-      {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={onBack} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={20} color="#FFFFFF" /></Pressable> : showSettings ? <Pressable accessibilityRole="button" accessibilityLabel="Ajustes" onPress={() => router.push('/settings')} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' }}><Icon name="settings" size={20} color="#FFFFFF" /></Pressable> : null}
+      {onBack ? <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={onBack} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={20} color="#FFFFFF" /></Pressable> : showSettings ? <Pressable accessibilityRole="button" accessibilityLabel="Ajustes" onPress={() => router.push('/settings')} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' }}><Icon name="settings" size={24} color="#FFFFFF" /></Pressable> : null}
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, gap: 5 }}>
@@ -46,7 +45,7 @@ export function AppSectionHeader({ title, icon, subtitle, onAdd, onBack, showSet
         </View>
         {subtitle ? <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.80)', fontSize: 13, lineHeight: 18 }}>{subtitle}</Text> : null}
       </View>
-      {onAdd ? <Pressable accessibilityRole="button" accessibilityLabel={`Añadir en ${title}`} onPress={onAdd} hitSlop={6} style={{ width: 48, height: 48, borderRadius: 17, backgroundColor: c.headerAccent, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' }}><Icon name="plus" size={24} color="#FFFFFF" /></Pressable> : null}
+      {onAdd ? <Pressable accessibilityRole="button" accessibilityLabel={`Añadir en ${title}`} onPress={onAdd} hitSlop={6} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.headerAccent, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' }}><Icon name="plus" size={24} color="#FFFFFF" /></Pressable> : null}
     </View>
   </View>;
 }
@@ -102,9 +101,9 @@ export function Button({ title, onPress, icon, kind = 'primary', disabled = fals
   </Pressable></Animated.View>;
 }
 
-export function Field({ label, accessory, ...props }: TextInputProps & { label?: string; accessory?: ReactNode }) {
+export function Field({ label, accessory, containerStyle, ...props }: TextInputProps & { label?: string; accessory?: ReactNode; containerStyle?: ViewStyle }) {
   const c = useTheme(useOwnly().themeMode);
-  return <View style={{ gap: 8 }}>
+  return <View style={[{ gap: 8 }, containerStyle]}>
     {label ? <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>{label}</Text> : null}
     <View style={accessory ? { minHeight: 50, flexDirection: 'row', alignItems: 'center', backgroundColor: c.surfaceAlt, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line } : undefined}>
       <TextInput placeholderTextColor={c.inputMuted} {...props} style={[{ minHeight: 50, backgroundColor: accessory ? 'transparent' : c.surfaceAlt, color: c.inputText, borderRadius: 14, borderWidth: accessory ? 0 : 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, borderCurve: 'continuous' }, accessory ? { flex: 1, paddingRight: 0 } : undefined, props.style]} />
@@ -143,31 +142,47 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   </View>;
 }
 
+const sheetSectionLayout = LinearTransition.duration(220).reduceMotion(ReduceMotion.System);
+const sheetSectionEntering = FadeIn.duration(150).reduceMotion(ReduceMotion.System);
+const sheetSectionExiting = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
+
+export function SheetAccordion({ icon, title, detail, children, defaultExpanded = false }: { icon: IconName; title: string; detail?: string; children: ReactNode; defaultExpanded?: boolean }) {
+  const c = useTheme(useOwnly().themeMode);
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  return <Animated.View layout={sheetSectionLayout} style={{ overflow: 'hidden', borderRadius: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: c.line, backgroundColor: c.surface }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${expanded ? 'contraer' : 'expandir'}`} accessibilityState={{ expanded }} onPress={() => setExpanded((value) => !value)} style={({ pressed }) => [{ minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: expanded ? c.surfaceAlt : c.surface }, pressed ? { opacity: 0.86 } : null]}>
+      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={c.primary} size={20} /></View>
+      <View style={{ flex: 1, gap: 3 }}><Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{title}</Text>{detail ? <Text numberOfLines={2} style={{ color: c.muted, fontSize: 12, lineHeight: 16 }}>{detail}</Text> : null}</View>
+      <Icon name={expanded ? 'chevronDown' : 'chevronRight'} color={c.muted} size={20} />
+    </Pressable>
+    {expanded ? <Animated.View entering={sheetSectionEntering} exiting={sheetSectionExiting} layout={sheetSectionLayout} style={{ paddingHorizontal: 15, paddingTop: 17, paddingBottom: 18, gap: 16, borderTopWidth: 1, borderTopColor: c.line }}>
+      {children}
+    </Animated.View> : null}
+  </Animated.View>;
+}
+
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const c = useTheme(useOwnly().themeMode);
   const sheetTheme = modalTheme(c);
   const insets = useSafeAreaInsets();
-  const titleIcon: IconName = /gasto|ingreso|movimiento|dinero/i.test(title) ? 'wallet' : /receta|comida/i.test(title) ? 'food' : /tarea|limpieza/i.test(title) ? 'calendar' : /producto|inventario/i.test(title) ? 'inventory' : /casa/i.test(title) ? 'house' : 'sparkle';
+  const titleIcon: IconName = /gasto|ingreso|movimiento|dinero/i.test(title) ? 'creditCard' : /receta|comida/i.test(title) ? 'food' : /tarea|limpieza/i.test(title) ? 'calendar' : /producto|inventario/i.test(title) ? 'inventory' : /deseo/i.test(title) ? 'heart' : /elemento|lista/i.test(title) ? 'basket' : /casa/i.test(title) ? 'house' : 'sparkle';
 
   return <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" onPress={onClose} style={StyleSheet.absoluteFill}>
-          <BlurView tint="dark" intensity={28} pointerEvents="none" style={StyleSheet.absoluteFill} />
-          <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: c.overlay }]} />
-        </Pressable>
-        <NativeAnimated.View style={{ maxHeight: '92%', backgroundColor: c.header, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden', paddingBottom: Math.max(insets.bottom, 12), zIndex: 1, elevation: 1, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, boxShadow: c.modalShadow }}>
-        <View style={{ paddingHorizontal: 22, paddingTop: 12, paddingBottom: 15, backgroundColor: c.header, borderBottomWidth: 1, borderBottomColor: c.modalDivider }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-            <View style={{ width: 50, height: 50, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Icon name={titleIcon} size={24} color="#FFFFFF" /></View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ color: 'rgba(255,255,255,0.76)', fontSize: 10, letterSpacing: 1.6, fontWeight: '800' }}>OWNLY · TU ESPACIO</Text>
-              <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 21, lineHeight: 27, fontWeight: '700' }}>{title}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar ventana" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: sheetTheme.overlay }]} />
+        <NativeAnimated.View style={{ maxHeight: '94%', backgroundColor: sheetTheme.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', paddingBottom: Math.max(insets.bottom, 12), zIndex: 1, elevation: 1, borderWidth: 1, borderBottomWidth: 0, borderColor: sheetTheme.line, boxShadow: sheetTheme.modalShadow }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16, backgroundColor: sheetTheme.background, borderBottomWidth: 1, borderBottomColor: sheetTheme.modalDivider }}>
+          <View style={{ width: 38, height: 4, borderRadius: 3, backgroundColor: sheetTheme.line, alignSelf: 'center', marginBottom: 15 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: sheetTheme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={titleIcon} size={21} color={sheetTheme.primary} /></View>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text numberOfLines={2} style={{ color: sheetTheme.text, fontSize: 19, lineHeight: 25, fontWeight: '700', letterSpacing: -0.25 }}>{title}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} hitSlop={8} style={{ width: 42, height: 42, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={20} color="#FFFFFF" /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} hitSlop={8} style={({ pressed }) => [{ width: 42, height: 42, borderRadius: 14, backgroundColor: sheetTheme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }, pressed ? { opacity: 0.72 } : null]}><Icon name="close" size={19} color={sheetTheme.muted} /></Pressable>
           </View>
         </View>
-        <ScrollView style={{ flexGrow: 0, flexShrink: 1, backgroundColor: c.header }} contentContainerStyle={{ gap: 18, paddingHorizontal: 22, paddingTop: 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1, backgroundColor: sheetTheme.background }} contentContainerStyle={{ gap: 16, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 22 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
           <ThemeScope theme={sheetTheme}>{children}</ThemeScope>
         </ScrollView>
         </NativeAnimated.View>

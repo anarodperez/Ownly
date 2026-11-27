@@ -67,7 +67,12 @@ create table if not exists public.recipes (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 160),
   description text not null default '',
-  minutes integer not null default 0 check (minutes >= 0),
+  minutes integer check (minutes is null or minutes >= 0),
+  servings integer check (servings is null or servings > 0),
+  food_categories text[] not null default '{}',
+  meal_types text[] not null default '{}',
+  ingredients jsonb not null default '[]'::jsonb,
+  steps jsonb not null default '[]'::jsonb,
   video_url text,
   is_favorite boolean not null default false,
   created_at timestamptz not null default now()

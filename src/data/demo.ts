@@ -20,8 +20,8 @@ export const demoData: OwnlyData = {
   inventory: [],
   tasks: [],
   recipes: [
-    { id: 'demo-10', title: 'Pasta cremosa con setas', description: 'Champiñones, ajo, nata y parmesano.', minutes: 20, favorite: true },
-    { id: 'demo-11', title: 'Bowl de garbanzos', description: 'Garbanzos crujientes, arroz y verduras.', minutes: 25, favorite: false },
+    { id: 'demo-10', title: 'Pasta cremosa con setas', description: '', minutes: 20, servings: 2, foodCategories: ['Pasta', 'Vegetales'], mealTypes: ['Almuerzo', 'Cena'], ingredients: [{ name: 'Pasta', quantity: '180', unit: 'g' }, { name: 'Champiñones', quantity: '150', unit: 'g' }, { name: 'Nata', quantity: '100', unit: 'ml' }, { name: 'Sal', quantity: '1', unit: 'pizca' }], steps: ['Cuece la pasta en agua con sal.', 'Saltea los champiñones con ajo.', 'Añade la nata y mezcla con la pasta.'], favorite: true },
+    { id: 'demo-11', title: 'Bowl de garbanzos', description: 'Ideal para preparar con antelación.', minutes: 25, servings: 2, foodCategories: ['Legumbres', 'Vegetales'], mealTypes: ['Almuerzo'], ingredients: [{ name: 'Garbanzos', quantity: '200', unit: 'g' }, { name: 'Arroz', quantity: '120', unit: 'g' }], steps: ['Cuece el arroz.', 'Tuesta los garbanzos con tus especias favoritas.', 'Sirve con verduras frescas.'], favorite: false },
   ],
   home: {
     name: 'Mi nuevo hogar',

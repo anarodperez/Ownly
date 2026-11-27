@@ -138,7 +138,7 @@ function InventoryItemSheet({ visible, initial, onClose, onSave }: { visible: bo
   const [saving, setSaving] = useState(false);
   return <Sheet visible={visible} onClose={onClose} title={initial ? 'Editar producto' : 'Añadir al inventario'}>
     <View style={{ gap: 14 }}>
-      <Field label="Producto" value={name} onChangeText={setName} placeholder="Ej. Arroz" />
+      <Field label="Producto *" value={name} onChangeText={setName} placeholder="Ej. Arroz" />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Field label="Cantidad actual" value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" placeholder="0" /></View>
         <View style={{ flex: 1 }}><Field label="Unidad" value={unit} onChangeText={setUnit} placeholder="unidad, kg…" /></View>

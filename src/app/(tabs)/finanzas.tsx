@@ -53,7 +53,7 @@ export default function FinanceScreen() {
     ]);
   }
 
-  return <Screen header={<AppSectionHeader title="Dinero" icon="wallet" subtitle="Todo claro, mes a mes." onAdd={() => { setKind('expense'); setEditing(null); setSheet(true); }} />}>
+  return <Screen header={<AppSectionHeader title="Dinero" icon="creditCard" subtitle="Todo claro, mes a mes." onAdd={() => { setKind('expense'); setEditing(null); setSheet(true); }} />}>
     <Surface style={{ gap: 20, padding: 21 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ gap: 5 }}><Text style={{ color: c.muted, fontSize: 14 }}>Gastos de este mes</Text><Text style={{ color: c.text, fontSize: 31, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] }} selectable>{money(spent)}</Text></View>

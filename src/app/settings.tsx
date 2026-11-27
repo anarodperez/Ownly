@@ -106,7 +106,9 @@ export default function SettingsScreen() {
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Cerrar sesión', style: 'destructive', onPress: () => {
         setSigningOut(true);
-        void signOut().catch((error) => Alert.alert('No se pudo cerrar sesión', error instanceof Error ? error.message : 'Inténtalo de nuevo.')).finally(() => setSigningOut(false));
+        void signOut().then(() => {
+          if (biometricEnabled) router.replace('/inicio');
+        }).catch((error) => Alert.alert('No se pudo cerrar sesión', error instanceof Error ? error.message : 'Inténtalo de nuevo.')).finally(() => setSigningOut(false));
       } },
     ]);
   }
@@ -133,7 +135,7 @@ export default function SettingsScreen() {
         </View>
         <Button title={biometricEnabled ? 'Desactivar biometría' : 'Activar biometría'} icon="fingerprint" kind="secondary" loading={savingBiometric} onPress={() => void toggleBiometric()} />
         <View style={{ height: 1, backgroundColor: c.line }} />
-        <View style={{ gap: 4 }}><Text style={{ color: c.text, fontWeight: '600', fontSize: 15 }}>Contraseña</Text><Text style={{ color: c.muted, fontSize: 13 }}>Cámbiala cuando quieras.</Text></View>
+        <View style={{ gap: 4 }}><Text style={{ color: c.text, fontWeight: '800', fontSize: 18 }}>¡Cambiar contraseña!</Text></View>
         <PasswordField label="Nueva contraseña" value={password} onChangeText={setPassword} placeholder="Mínimo 8 caracteres" autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
         <PasswordField label="Repite la contraseña" value={passwordAgain} onChangeText={setPasswordAgain} placeholder="Vuelve a escribirla" autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
         <Button title="Actualizar contraseña" icon="check" kind="secondary" loading={savingPassword} disabled={!password || !passwordAgain} onPress={() => void savePassword()} />
@@ -167,10 +169,6 @@ export default function SettingsScreen() {
     </Surface>
 
     <Surface style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: c.redSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="logout" color={c.red} size={21} /></View>
-        <View style={{ flex: 1, gap: 4 }}><Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Sesión</Text><Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>Tus datos seguirán guardados en tu cuenta.</Text></View>
-      </View>
       <Button title="Cerrar sesión" icon="logout" kind="destructive" loading={signingOut} onPress={confirmSignOut} />
     </Surface>
   </Screen>;

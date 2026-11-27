@@ -108,8 +108,8 @@ function ItemSheet({ visible, type, initial, onClose, onSave }: { visible: boole
   const [saving, setSaving] = useState(false);
   return <Sheet visible={visible} onClose={onClose} title={initial ? 'Editar elemento' : type === 'shopping' ? 'Añadir producto' : 'Añadir deseo'}>
     <View style={{ gap: 16 }}>
-      <Field label="¿Qué quieres guardar?" value={title} onChangeText={setTitle} placeholder={type === 'shopping' ? 'Ej. Tomates' : 'Ej. Una lámpara para el salón'} returnKeyType="next" />
-      {type === 'wish' ? <Field label="Precio aproximado (€)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Opcional" /> : null}
+      <Field label="¿Qué quieres guardar? *" value={title} onChangeText={setTitle} placeholder={type === 'shopping' ? 'Ej. Tomates' : 'Ej. Una lámpara para el salón'} returnKeyType="next" />
+      {type === 'wish' ? <Field label="Precio aproximado (€)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" /> : null}
       <Text style={{ color: c.muted, fontSize: 13, lineHeight: 19 }}>{type === 'shopping' ? 'Se quedará en tu lista hasta que lo marques como comprado.' : 'Puedes volver a esta lista cuando quieras.'}</Text>
       <Button title={initial ? 'Guardar cambios' : 'Guardar'} icon="check" loading={saving} disabled={!title.trim()} onPress={async () => { setSaving(true); const saved = await onSave({ title: title.trim(), type, price: Number(price.replace(',', '.')) || undefined, checked: initial?.checked ?? false }); setSaving(false); if (saved) { setTitle(''); setPrice(''); } }} />
     </View>
