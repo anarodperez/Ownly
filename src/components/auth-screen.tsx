@@ -1,5 +1,6 @@
+import { useDialog } from '@/components/dialogs';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Field, PasswordField, Surface } from '@/components/primitives';
 import { Icon } from '@/components/system-icon';
@@ -8,6 +9,7 @@ import { useOwnly } from '@/providers/ownly-provider';
 import { useTheme } from '@/theme';
 
 export function AuthScreen({ biometricFallback = false, onUseBiometric }: { biometricFallback?: boolean; onUseBiometric?: () => void } = {}) {
+  const showDialog = useDialog();
   const { signIn, signUp, themeMode, syncError } = useOwnly();
   const c = useTheme(themeMode);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -24,12 +26,12 @@ export function AuthScreen({ biometricFallback = false, onUseBiometric }: { biom
     }
     try {
       const { available, hardware, enrolled } = await biometricAvailability();
-      if (!hardware) Alert.alert('Biometría no disponible', 'Este móvil no tiene lector de huella ni reconocimiento facial compatible.');
-      else if (!enrolled) Alert.alert('Configura tu huella', 'Añade primero una huella o el reconocimiento facial en los ajustes del móvil.');
+      if (!hardware) showDialog('Biometría no disponible', 'Este móvil no tiene lector de huella ni reconocimiento facial compatible.');
+      else if (!enrolled) showDialog('Configura tu huella', 'Añade primero una huella o el reconocimiento facial en los ajustes del móvil.');
       else if (available) setBiometricOnSignup(true);
-      else Alert.alert('No disponible', 'No se ha podido activar la autenticación biométrica.');
+      else showDialog('No disponible', 'No se ha podido activar la autenticación biométrica.');
     } catch {
-      Alert.alert('No se ha podido comprobar', 'Prueba de nuevo o activa la huella en los ajustes del móvil.');
+      showDialog('No se ha podido comprobar', 'Prueba de nuevo o activa la huella en los ajustes del móvil.');
     }
   }
 
@@ -41,7 +43,7 @@ export function AuthScreen({ biometricFallback = false, onUseBiometric }: { biom
       else {
         await queueBiometricSignup(biometricOnSignup);
         const confirmationRequired = await signUp(email, password);
-        if (confirmationRequired) Alert.alert('Revisa tu correo', 'Abre el enlace en este mismo móvil para confirmar tu cuenta y entrar automáticamente en Ownly.');
+        if (confirmationRequired) showDialog('Revisa tu correo', 'Abre el enlace en este mismo móvil para confirmar tu cuenta y entrar automáticamente en Ownly.');
       }
       setPassword('');
     } catch (cause) {

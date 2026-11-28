@@ -39,7 +39,10 @@ export type HomeTask = {
   completed: boolean;
 };
 
+export type IngredientCategory = 'vegetable' | 'meat' | 'fish' | 'seasoning' | 'fruit' | 'dairy' | 'grain' | 'other';
+
 export type RecipeIngredient = {
+  category?: IngredientCategory;
   name: string;
   quantity: string;
   unit: string;

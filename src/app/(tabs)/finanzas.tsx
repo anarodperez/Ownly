@@ -1,6 +1,7 @@
+import { useDialog } from '@/components/dialogs';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
-import { AppSectionHeader, Button, Field, MotionRow, Screen, SectionTitle, Segmented, Sheet, Surface } from '@/components/primitives';
+import { Pressable, Text, View } from 'react-native';
+import { AppSectionHeader, Button, IconButton, MotionRow, Screen, SectionTitle, Segmented, Sheet, Surface } from '@/components/primitives';
 import { Icon } from '@/components/system-icon';
 import { TransactionForm } from './inicio';
 import { useOwnly } from '@/providers/ownly-provider';
@@ -11,31 +12,40 @@ const money = (value: number) => new Intl.NumberFormat('es-ES', { style: 'curren
 type Filter = 'Todos' | 'Gastos' | 'Ingresos';
 
 export default function FinanceScreen() {
+  const showDialog = useDialog();
   const { data, addTransaction, updateTransaction, removeTransaction } = useOwnly();
   const c = useTheme(useOwnly().themeMode);
+  const [month, setMonth] = useState(() => new Date());
   const [filter, setFilter] = useState<Filter>('Todos');
   const [sheet, setSheet] = useState(false);
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [editing, setEditing] = useState<Transaction | null>(null);
   const monthTx = useMemo(() => data.transactions.filter((item) => {
     const date = new Date(item.date);
-    const now = new Date();
-    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
-  }), [data.transactions]);
+    return date.getMonth() === month.getMonth() && date.getFullYear() === month.getFullYear();
+  }), [data.transactions, month]);
   const expenses = monthTx.filter((item) => item.kind === 'expense');
   const income = monthTx.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0);
   const spent = expenses.reduce((sum, item) => sum + item.amount, 0);
   const maxCategory = Math.max(1, ...expenses.reduce((map, item) => map.set(item.category, (map.get(item.category) ?? 0) + item.amount), new Map<string, number>()).values());
   const shown = [...monthTx].filter((item) => filter === 'Todos' || item.kind === (filter === 'Gastos' ? 'expense' : 'income')).sort((a, b) => +new Date(b.date) - +new Date(a.date));
 
+  const registeredBalance = data.transactions.reduce((total, entry) => total + (entry.kind === 'income' ? entry.amount : -entry.amount), 0);
+  const monthLabel = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(month);
+
+  function shiftMonth(offset: number) {
+    setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+  }
+
   async function save(entry: Omit<Transaction, 'id'>) {
     try {
       if (editing) await updateTransaction(editing.id, entry);
       else await addTransaction(entry);
+      setMonth(new Date(entry.date));
       setSheet(false);
       setEditing(null);
     }
-    catch (error) { Alert.alert('No se ha guardado', error instanceof Error ? error.message : 'Comprueba tu conexión y vuelve a intentarlo.'); }
+    catch (error) { showDialog('No se ha guardado', error instanceof Error ? error.message : 'Comprueba tu conexión y vuelve a intentarlo.'); }
   }
 
   function edit(transaction: Transaction) {
@@ -45,23 +55,33 @@ export default function FinanceScreen() {
   }
 
   function confirmRemove(transaction: Transaction) {
-    Alert.alert('Eliminar movimiento', `«${transaction.title}» se eliminará definitivamente.`, [
+    showDialog('Eliminar movimiento', `«${transaction.title}» se eliminará definitivamente.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Eliminar', style: 'destructive', onPress: () => {
-        void removeTransaction(transaction.id).catch((error) => Alert.alert('No se ha podido eliminar', error instanceof Error ? error.message : 'Inténtalo de nuevo.'));
+        void removeTransaction(transaction.id).catch((error) => showDialog('No se ha podido eliminar', error instanceof Error ? error.message : 'Inténtalo de nuevo.'));
       } },
     ]);
   }
 
-  return <Screen header={<AppSectionHeader title="Dinero" icon="creditCard" subtitle="Todo claro, mes a mes." onAdd={() => { setKind('expense'); setEditing(null); setSheet(true); }} />}>
-    <Surface style={{ gap: 20, padding: 21 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ gap: 5 }}><Text style={{ color: c.muted, fontSize: 14 }}>Gastos de este mes</Text><Text style={{ color: c.text, fontSize: 31, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] }} selectable>{money(spent)}</Text></View>
-        <View style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 13, backgroundColor: c.greenSoft }}><Text style={{ color: c.green, fontWeight: '600', fontSize: 13 }}>+ {money(income)}</Text></View>
-      </View>
-      <View style={{ height: 8, backgroundColor: c.surfaceAlt, borderRadius: 8, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, income ? spent / income * 100 : 0)}%`, height: '100%', backgroundColor: c.primary, borderRadius: 8 }} /></View>
-      <Text style={{ color: c.muted, fontSize: 13 }}>{income ? `${Math.round(spent / income * 100)}% de tus ingresos registrados` : 'Añade tu primer ingreso para ver el resumen.'}</Text>
+  return <Screen resetOnTabChange header={<AppSectionHeader title="Dinero" icon="creditCard" subtitle="Ingresos y gastos registrados" onAdd={() => { setKind('expense'); setEditing(null); setSheet(true); }} />}>
+    <Surface style={{ backgroundColor: c.primarySoft, gap: 5 }}>
+      <Text style={{ color: c.muted, fontSize: 14 }}>Saldo de los movimientos registrados</Text>
+      <Text selectable style={{ color: c.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] }}>{money(registeredBalance)}</Text>
     </Surface>
+
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <IconButton icon="back" label="Mes anterior" onPress={() => shiftMonth(-1)} />
+        <Text accessibilityRole="header" style={{ flex: 1, color: c.text, fontSize: 17, fontWeight: '700', textAlign: 'center', textTransform: 'capitalize' }}>{monthLabel}</Text>
+        <IconButton icon="arrow" label="Mes siguiente" onPress={() => shiftMonth(1)} />
+      </View>
+      <Surface style={{ gap: 12 }}>
+        <SummaryLine label="Ingresos" value={income} color={c.green} />
+        <SummaryLine label="Gastos" value={spent} color={c.text} />
+        <View style={{ height: 1, backgroundColor: c.line }} />
+        <SummaryLine label="Balance del mes" value={income - spent} color={income < spent ? c.red : c.primary} />
+      </Surface>
+    </View>
 
     <View style={{ gap: 14 }}>
       <SectionTitle title="En qué se va" />
@@ -72,16 +92,24 @@ export default function FinanceScreen() {
 
     <View style={{ gap: 14 }}>
       <SectionTitle title="Movimientos" />
-      <Segmented options={[{ label: 'Todos', value: 'Todos' }, { label: 'Gastos', value: 'Gastos' }, { label: 'Ingresos', value: 'Ingresos' }]} value={filter} onChange={setFilter} />
+      <Segmented options={[{ label: 'Todos', value: 'Todos', icon: 'filter' }, { label: 'Gastos', value: 'Gastos', icon: 'expense' }, { label: 'Ingresos', value: 'Ingresos', icon: 'income' }]} value={filter} onChange={setFilter} />
       {shown.length ? <Surface style={{ paddingVertical: 2, paddingHorizontal: 16 }}>{shown.map((item, index) => <MotionRow key={item.id}><MovementRow transaction={item} last={index === shown.length - 1} onEdit={() => edit(item)} onRemove={() => confirmRemove(item)} /></MotionRow>)}</Surface> : <Surface><Text style={{ color: c.muted, textAlign: 'center', padding: 12 }}>Aún no hay movimientos en este filtro.</Text></Surface>}
     </View>
 
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ flex: 1 }}><Button title="Añadir gasto" icon="expense" onPress={() => { setKind('expense'); setSheet(true); }} /></View>
-      <View style={{ flex: 1 }}><Button title="Añadir ingreso" icon="income" kind="secondary" onPress={() => { setKind('income'); setSheet(true); }} /></View>
+      <View style={{ flex: 1 }}><Button title="Añadir gasto" icon="expense" kind="add" onPress={() => { setKind('expense'); setSheet(true); }} /></View>
+      <View style={{ flex: 1 }}><Button title="Añadir ingreso" icon="income" kind="add" onPress={() => { setKind('income'); setSheet(true); }} /></View>
     </View>
     <Sheet visible={sheet} onClose={() => { setSheet(false); setEditing(null); }} title={editing ? 'Editar movimiento' : kind === 'expense' ? 'Añadir gasto' : 'Añadir ingreso'}><TransactionForm key={editing?.id ?? `new-${kind}`} kind={kind} initial={editing ?? undefined} onSave={save} /></Sheet>
   </Screen>;
+}
+
+function SummaryLine({ label, value, color }: { label: string; value: number; color: string }) {
+  const c = useTheme(useOwnly().themeMode);
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <Text style={{ flex: 1, color: c.text, fontSize: 15 }}>{label}</Text>
+    <Text selectable style={{ color, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{money(value)}</Text>
+  </View>;
 }
 
 function CategoryRow({ category, total, max }: { category: string; total: number; max: number }) {

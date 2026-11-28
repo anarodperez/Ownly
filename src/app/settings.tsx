@@ -1,5 +1,6 @@
+import { useDialog } from '@/components/dialogs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import Storage from 'expo-sqlite/kv-store';
@@ -19,6 +20,7 @@ const defaultOpenSections = { account: true, security: false };
 type AccordionKey = keyof typeof defaultOpenSections;
 
 export default function SettingsScreen() {
+  const showDialog = useDialog();
   const { session, ready, remoteReady, themeMode, setThemeMode, signOut, updateDisplayName, changePassword, biometricEnabled, enableBiometric, disableBiometric } = useOwnly();
   const router = useRouter();
   const c = useTheme(themeMode);
@@ -64,23 +66,23 @@ export default function SettingsScreen() {
     setSavingName(true);
     try {
       await updateDisplayName(displayName);
-      Alert.alert('Nombre actualizado', 'Tu nombre ya aparece en Ownly.');
+      showDialog('Nombre actualizado', 'Tu nombre ya aparece en Ownly.');
     } catch (error) {
-      Alert.alert('No se ha guardado', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
+      showDialog('No se ha guardado', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
     } finally { setSavingName(false); }
   }
 
   async function savePassword() {
-    if (password.length < 8) { Alert.alert('Contraseña demasiado corta', 'Usa al menos 8 caracteres.'); return; }
-    if (password !== passwordAgain) { Alert.alert('Las contraseñas no coinciden', 'Revisa ambos campos y vuelve a intentarlo.'); return; }
+    if (password.length < 8) { showDialog('Contraseña demasiado corta', 'Usa al menos 8 caracteres.'); return; }
+    if (password !== passwordAgain) { showDialog('Las contraseñas no coinciden', 'Revisa ambos campos y vuelve a intentarlo.'); return; }
     setSavingPassword(true);
     try {
       await changePassword(password);
       setPassword('');
       setPasswordAgain('');
-      Alert.alert('Contraseña actualizada', 'La próxima vez que uses el formulario, inicia sesión con la contraseña nueva.');
+      showDialog('Contraseña actualizada', 'La próxima vez que uses el formulario, inicia sesión con la contraseña nueva.');
     } catch (error) {
-      Alert.alert('No se ha cambiado la contraseña', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
+      showDialog('No se ha cambiado la contraseña', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
     } finally { setSavingPassword(false); }
   }
 
@@ -89,12 +91,12 @@ export default function SettingsScreen() {
     try {
       if (biometricEnabled) {
         await disableBiometric();
-        Alert.alert('Acceso biométrico desactivado', 'Al cerrar la app tendrás que iniciar sesión con correo y contraseña.');
+        showDialog('Acceso biométrico desactivado', 'Al cerrar la app tendrás que iniciar sesión con correo y contraseña.');
       } else if (await enableBiometric()) {
-        Alert.alert('Acceso biométrico activado', 'Podrás abrir Ownly con la huella o el reconocimiento facial de este móvil.');
+        showDialog('Acceso biométrico activado', 'Podrás abrir Ownly con la huella o el reconocimiento facial de este móvil.');
       }
     } catch (error) {
-      Alert.alert('No se ha podido cambiar', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
+      showDialog('No se ha podido cambiar', error instanceof Error ? error.message : 'Inténtalo de nuevo.');
     } finally { setSavingBiometric(false); }
   }
 
@@ -102,13 +104,13 @@ export default function SettingsScreen() {
     const detail = biometricEnabled
       ? 'La sesión quedará bloqueada. Para volver a entrar, usa la huella o cancela y escribe tu correo y contraseña.'
       : 'Al cerrar la app tendrás que volver a iniciar sesión con tu correo y contraseña.';
-    Alert.alert('Cerrar sesión', detail, [
+    showDialog('Cerrar sesión', detail, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Cerrar sesión', style: 'destructive', onPress: () => {
         setSigningOut(true);
         void signOut().then(() => {
           if (biometricEnabled) router.replace('/inicio');
-        }).catch((error) => Alert.alert('No se pudo cerrar sesión', error instanceof Error ? error.message : 'Inténtalo de nuevo.')).finally(() => setSigningOut(false));
+        }).catch((error) => showDialog('No se pudo cerrar sesión', error instanceof Error ? error.message : 'Inténtalo de nuevo.')).finally(() => setSigningOut(false));
       } },
     ]);
   }
@@ -125,7 +127,7 @@ export default function SettingsScreen() {
           <View style={{ flex: 1, gap: 3 }}><Text style={{ color: c.text, fontWeight: '600', fontSize: 15 }}>{displayName || session.user.email}</Text><Text style={{ color: c.muted, fontSize: 13 }}>{session.user.email}</Text></View>
         </View>
         <Field label="Nombre visible" value={displayName} onChangeText={setDisplayName} placeholder="Cómo quieres que te llamemos" autoCapitalize="words" autoComplete="name" />
-        <Button title="Guardar nombre" icon="check" kind="secondary" loading={savingName} disabled={!displayName.trim()} onPress={() => void saveName()} />
+        <Button title="Guardar nombre" icon="save" kind="secondary" loading={savingName} disabled={!displayName.trim()} onPress={() => void saveName()} />
       </SettingsAccordion>
       <View style={{ height: 1, marginHorizontal: 14, backgroundColor: c.line }} />
       <SettingsAccordion icon="lock" title="Seguridad" detail="Biometría y contraseña" isOpen={openSections.security} onToggle={() => toggleSection('security')}>

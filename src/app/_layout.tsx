@@ -1,7 +1,7 @@
+import { DialogProvider, useDialog } from '@/components/dialogs';
 import { useEffect, useRef } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityIndicator, View } from 'react-native';
 import { BiometricLockScreen } from '@/components/biometric-lock-screen';
@@ -10,6 +10,7 @@ import { OwnlyProvider, useOwnly } from '@/providers/ownly-provider';
 import { useTheme } from '@/theme';
 
 function RootNavigator() {
+  const showDialog = useDialog();
   const { themeMode, session, ready, authNotice, clearAuthNotice, biometricReady, biometricEnabled, biometricUnlocked, biometricPasswordFallback, showPasswordLoginWithBiometric, returnToBiometricLogin } = useOwnly();
   const router = useRouter();
   const authRouteInitialized = useRef(false);
@@ -30,9 +31,9 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!session || !authNotice) return;
-    Alert.alert('Correo confirmado', authNotice);
+    showDialog('Correo confirmado', authNotice);
     clearAuthNotice();
-  }, [session, authNotice, clearAuthNotice]);
+  }, [session, authNotice, clearAuthNotice, showDialog]);
 
   const locked = !!session && biometricEnabled && !biometricUnlocked;
   return <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -43,6 +44,7 @@ function RootNavigator() {
       <Stack.Screen name="sign-in" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="recetas/[id]" options={{ animation: 'default' }} />
     </Stack>
     {!biometricReady ? <View style={{ position: 'absolute', inset: 0, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.primary} size="large" /></View> : null}
     {locked ? <View style={{ position: 'absolute', inset: 0, zIndex: 10 }}>{biometricPasswordFallback ? <AuthScreen biometricFallback onUseBiometric={returnToBiometricLogin} /> : <BiometricLockScreen onUsePassword={showPasswordLoginWithBiometric} />}</View> : null}
@@ -50,5 +52,5 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return <SafeAreaProvider><OwnlyProvider><RootNavigator /></OwnlyProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><OwnlyProvider><DialogProvider><RootNavigator /></DialogProvider></OwnlyProvider></SafeAreaProvider>;
 }

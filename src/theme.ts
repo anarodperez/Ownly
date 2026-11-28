@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 
 export const palettes = {
   light: {
+    scheme: 'light',
     background: '#F3F0F9',
     surface: '#FFFFFF',
     surfaceAlt: '#EEE9F7',
@@ -18,9 +19,11 @@ export const palettes = {
     primaryStrong: '#4E328C',
     header: '#51378F',
     headerAccent: '#4967A8',
+    closeBackground: '#26242B',
+    closeForeground: '#FFFFFF',
     onPrimary: '#FFFFFF',
     primarySoft: '#E8DFF6',
-    blue: '#3F5D99',
+    blue: '#4967A8',
     blueSoft: '#E3EAF8',
     green: '#347257',
     greenSoft: '#E2F1E9',
@@ -34,6 +37,7 @@ export const palettes = {
     overlay: 'rgba(29, 20, 48, 0.52)',
   },
   dark: {
+    scheme: 'dark',
     background: '#171221',
     surface: '#221A31',
     surfaceAlt: '#302540',
@@ -49,6 +53,8 @@ export const palettes = {
     primaryStrong: '#C4AFF7',
     header: '#493967',
     headerAccent: '#5674BE',
+    closeBackground: '#F2A0A5',
+    closeForeground: '#32191E',
     onPrimary: '#211533',
     primarySoft: '#3D3057',
     blue: '#9CB7F1',
@@ -76,7 +82,7 @@ export function ThemeScope({ theme, children }: { theme: Theme; children: ReactN
 }
 
 export function modalTheme(theme: Theme): Theme {
-  const dark = theme.background === palettes.dark.background;
+  const dark = theme.scheme === 'dark';
   return {
     ...theme,
     background: dark ? '#17131F' : '#F8F6FB',
@@ -96,8 +102,8 @@ export function modalTheme(theme: Theme): Theme {
     headerAccent: dark ? '#C2B3F2' : '#6849AA',
     onPrimary: dark ? '#241A33' : '#FFFFFF',
     primarySoft: dark ? '#362B49' : '#EEE7F8',
-    blue: dark ? '#C2B3F2' : '#6849AA',
-    blueSoft: dark ? '#362B49' : '#EEE7F8',
+    blue: theme.blue,
+    blueSoft: theme.blueSoft,
     green: dark ? '#82D6AE' : '#18794E',
     greenSoft: dark ? '#203A32' : '#E6F5ED',
     orange: dark ? '#F0BD83' : '#9A5A12',
